@@ -9,64 +9,63 @@ class TestCourierLogin:
 
     @allure.title('Успешный логин курьера')
     def test_courier_login_success(self):
-        # Сначала создаем курьера
-        login = create_random_login()
-        password = create_random_password()
-        first_name = create_random_firstname()
+        with allure.step('Сгенерировать учетные данные курьера'):
+            login = create_random_login()
+            password = create_random_password()
         
-        create_payload = {
-            'login': login,
-            'password': password,
-            'firstName': first_name
-        }
-        requests.post(Urls.URL_COURIER_CREATE, data=create_payload)
+        with allure.step('Подготовить данные для регистрации'):
+            create_payload = {
+                'login': login,
+                'password': password,
+                'firstName': create_random_firstname()
+            }
         
-        # Логинимся
-        login_payload = {
-            'login': login,
-            'password': password
-        }
-        response = requests.post(Urls.URL_COURIER_LOGIN, data=login_payload)
+        with allure.step('Зарегистрировать нового курьера'):
+            requests.post(Urls.URL_COURIER_CREATE, data=create_payload)
         
-        # Проверяем ответ
-        assert response.status_code == 200
-        response_data = response.json()
-        assert 'id' in response_data
-        assert isinstance(response_data['id'], int)
+        with allure.step('Подготовить данные для авторизации'):
+            login_payload = {
+                'login': login,
+                'password': password
+            }
+        
+        with allure.step('Выполнить логин курьера'):
+            response = requests.post(Urls.URL_COURIER_LOGIN, data=login_payload)
+        
+        with allure.step('Проверить успешную авторизацию'):
+            assert response.status_code == 200
+            response_data = response.json()
+            assert 'id' in response_data
+            assert isinstance(response_data['id'], int)
 
-    @allure.title('Ошибка при логине с неправильным паролем')
-    def test_courier_login_wrong_password(self):
-        # Создаем курьера
-        login = create_random_login()
-        password = create_random_password()
+    @allure.title('Ошибка при логине с неверными данными')
+    @pytest.mark.parametrize('login_data, expected_error', [
+        (
+            {'login': create_random_login(), 'password': Data.WRONG_PASSWORD},
+            Data.ERROR_ACCOUNT_NOT_FOUND
+        ),
+        (
+            {'login': Data.NONEXISTENT_LOGIN, 'password': create_random_password()},
+            Data.ERROR_ACCOUNT_NOT_FOUND
+        )
+    ])
+    def test_courier_login_invalid_credentials(self, login_data, expected_error):
+        # Для первого случая создаем курьера
+        if login_data['password'] == Data.WRONG_PASSWORD:
+            with allure.step('Зарегистрировать курьера'):
+                create_payload = {
+                    'login': login_data['login'],
+                    'password': create_random_password(),  # правильный пароль
+                    'firstName': create_random_firstname()
+                }
+                requests.post(Urls.URL_COURIER_CREATE, data=create_payload)
         
-        create_payload = {
-            'login': login,
-            'password': password,
-            'firstName': create_random_firstname()
-        }
-        requests.post(Urls.URL_COURIER_CREATE, data=create_payload)
+        with allure.step('Попытаться войти с неверными данными'):
+            response = requests.post(Urls.URL_COURIER_LOGIN, data=login_data)
         
-        # Пытаемся войти с неправильным паролем
-        login_payload = {
-            'login': login,
-            'password': 'wrong_password'
-        }
-        response = requests.post(Urls.URL_COURIER_LOGIN, data=login_payload)
-        
-        assert response.status_code == 404
-        assert response.json() == {'code': 404,'message': 'Учетная запись не найдена'}
-
-    @allure.title('Ошибка при логине с неправильным логином')
-    def test_courier_login_wrong_login(self):
-        login_payload = {
-            'login': 'nonexistent_user',
-            'password': create_random_password()
-        }
-        response = requests.post(Urls.URL_COURIER_LOGIN, data=login_payload)
-        
-        assert response.status_code == 404
-        assert response.json() == {'code': 404,'message': 'Учетная запись не найдена'}
+        with allure.step('Проверить ошибку авторизации'):
+            assert response.status_code == 404
+            assert response.json() == expected_error
 
     @allure.title('Ошибка при логине без обязательных полей')
     @pytest.mark.parametrize('payload', [
@@ -74,6 +73,9 @@ class TestCourierLogin:
         {'login': create_random_login(), 'password': ''}
     ])
     def test_courier_login_missing_required_fields(self, payload):
-        response = requests.post(Urls.URL_COURIER_LOGIN, data=payload)
-        assert response.status_code == 400
-        assert response.json() == {'code': 400,'message': 'Недостаточно данных для входа'}
+        with allure.step('Отправить запрос логина без обязательного поля'):
+            response = requests.post(Urls.URL_COURIER_LOGIN, data=payload)
+        
+        with allure.step('Проверить ошибку валидации'):
+            assert response.status_code == 400
+            assert response.json() == Data.ERROR_MISSING_FIELDS_LOGIN

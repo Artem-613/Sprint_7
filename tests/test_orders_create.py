@@ -18,9 +18,15 @@ class TestOrderCreate:
         OrderData.order_data_no_colors_4
     ])
     def test_order_create_color_parametrize_success(self, order_data):
-        order_data_json = json.dumps(order_data)
-        headers = {'Content-Type': 'application/json'}
-        response = requests.post(Urls.URL_ORDERS_CREATE, data=order_data_json, headers=headers, timeout=5)
+        with allure.step('Подготовить данные заказа'):
+            order_data_json = json.dumps(order_data)
+            headers = {'Content-Type': 'application/json'}
         
-        assert response.status_code == 201
-        assert 'track' in response.json()
+        with allure.step('Отправить POST запрос для создания заказа'):
+            response = requests.post(Urls.URL_ORDERS_CREATE, data=order_data_json, headers=headers, timeout=5)
+        
+        with allure.step('Проверить успешное создание заказа'):
+            assert response.status_code == 201
+            response_data = response.json()
+            assert 'track' in response_data
+            assert isinstance(response_data['track'], int)

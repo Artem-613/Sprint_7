@@ -2,6 +2,16 @@ class Data:
     EXISTING_LOGIN = "test_user_123"
     EXISTING_PASSWORD = "password123" 
     EXISTING_FIRSTNAME = "ivan"
+    
+    # Ожидаемые ответы ошибок
+    ERROR_DUPLICATE_COURIER = {'code': 409, 'message': 'Этот логин уже используется. Попробуйте другой.'}
+    ERROR_MISSING_FIELDS_CREATE = {'code': 400, 'message': 'Недостаточно данных для создания учетной записи'}
+    ERROR_MISSING_FIELDS_LOGIN = {'code': 400, 'message': 'Недостаточно данных для входа'}
+    ERROR_ACCOUNT_NOT_FOUND = {'code': 404, 'message': 'Учетная запись не найдена'}
+    
+    # Данные для тестов логина
+    WRONG_PASSWORD = "wrong_password"
+    NONEXISTENT_LOGIN = "nonexistent_user"
 
 class OrderData:
     order_data_grey_1 = {
@@ -49,5 +59,4 @@ class OrderData:
         "rentTime": 4,
         "deliveryDate": "2024-12-15",
         "comment": "Заказ без цвета"
-        # поле color отсутствует
     }
